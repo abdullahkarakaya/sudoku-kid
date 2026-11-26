@@ -29,7 +29,7 @@ body {
   user-select: none; -webkit-user-select: none; overscroll-behavior: none;
 }
 button { font: inherit; color: inherit; cursor: pointer; }
-.screen { max-width: 560px; margin: 0 auto; padding: 12px 14px 20px; }
+.screen { max-width: 560px; margin: 0 auto; padding: 10px 10px 20px; }
 .hidden { display: none !important; }
 
 /* Harita */
@@ -56,10 +56,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .owl .face { font-size: 34px; }
 .owl .say { font-size: 15px; line-height: 1.35; }
 .board-wrap { display: flex; justify-content: center; }
-.board { --W: min(calc(100vw - 28px), 52vh, 520px); width: var(--W); height: var(--W); display: grid;
+.board { --W: min(calc(100vw - 20px), 58vh, 540px); width: var(--W); height: var(--W); display: grid;
   border: 4px solid var(--thick); border-radius: 14px; overflow: hidden; background: var(--panel); }
-.cell { display: flex; align-items: center; justify-content: center; border-right: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line);
+.cell { min-width: 0; min-height: 0; overflow: hidden; line-height: 1; display: flex; align-items: center; justify-content: center; border-right: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line);
   font-size: calc(var(--W) / var(--n) * .58); font-weight: 700; color: var(--accent); cursor: pointer; transition: background .15s; }
+.board.pics .cell { font-size: calc(var(--W) / var(--n) * .74); }
 .cell.br { border-right: 3.5px solid var(--thick); }
 .cell.bb { border-bottom: 3.5px solid var(--thick); }
 .cell.given { color: var(--text); }
@@ -73,7 +74,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
 @keyframes pop { 0% { transform: scale(.4) } 70% { transform: scale(1.15) } 100% { transform: scale(1) } }
 .pad { display: grid; gap: 8px; margin-top: 12px; }
-.key { border: 0; background: var(--btn); border-radius: 16px; padding: 8px 0; font-size: 30px; font-weight: 800; color: var(--accent); box-shadow: 0 4px 0 #0002; }
+.key { min-width: 0; line-height: 1.15; border: 0; background: var(--btn); border-radius: 16px; padding: 6px 0; font-size: 30px; font-weight: 800; color: var(--accent); box-shadow: 0 4px 0 #0002; }
+.pad.pics .key { font-size: min(11vw, 46px); }
 .key:active { transform: translateY(3px); box-shadow: 0 1px 0 #0002; }
 .key.used { opacity: .25; }
 
@@ -141,12 +143,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 <script>
 "use strict";
 // ---------- Müfredat ----------
-const FRUITS = ["🍎", "🍌", "🍇", "🍓"];
-const ANIMALS = ["🐶", "🐱", "🐰", "🐸", "🐵", "🐼"];
+// Renkleri birbirine benzemesin: kırmızı, sarı, mor, yeşil
+const FRUITS = ["🍎", "🍌", "🍇", "🥝"];
+// Boydan hayvanlar, farklı renkler: sarı zürafa, gri gergedan, kahverengi köpek, siyah kedi, renkli papağan, yeşil kaplumbağa
+const ANIMALS = ["🦒", "🦏", "🐕", "🐈‍⬛", "🦜", "🐢"];
 const STAGES = [
   { title: "1. Meyve satırları", n: 4, br: 2, bc: 2, syms: FRUITS, blanks: [1, 2, 3, 4],
     lesson: "Kural 1: Satır",
-    text: ["Tahtada 4 meyve var: 🍎 🍌 🍇 🍓", "Soldan sağa giden her <b>satırda</b> her meyve <b>bir kere</b> olur.",
+    text: ["Tahtada 4 meyve var: 🍎 elma, 🍌 muz, 🍇 üzüm, 🥝 kivi", "Soldan sağa giden her <b>satırda</b> her meyve <b>bir kere</b> olur.",
       "Bir satırda hangi meyve eksikse boş kareye o gelir!"] },
   { title: "2. Sütun ve kutu", n: 4, br: 2, bc: 2, syms: FRUITS, blanks: [5, 6, 7, 8],
     lesson: "Kural 2 ve 3: Sütun ve kutu",
@@ -155,7 +159,7 @@ const STAGES = [
       "Taktik: Boş kareye dokun. Renklenen yerlere bak. Orada <b>olmayan</b> meyve cevaptır!"] },
   { title: "3. Hayvan çiftliği", n: 6, br: 2, bc: 3, syms: ANIMALS, blanks: [8, 12, 16, 20],
     lesson: "Tahta büyüdü!",
-    text: ["Artık 6 hayvan var: 🐶 🐱 🐰 🐸 🐵 🐼", "Kutular şimdi 2 satır, 3 sütun.",
+    text: ["Artık 6 hayvan var: 🦒 zürafa, 🦏 gergedan, 🐕 köpek, 🐈‍⬛ kedi, 🦜 papağan, 🐢 kaplumbağa", "Kutular şimdi 2 satır, 3 sütun.",
       "Kurallar aynı: her satırda, her sütunda ve her kutuda her hayvan bir kere.",
       "Taktik: Önce neredeyse dolu satırlardan başla."] },
   { title: "4. Rakamlar", n: 6, br: 2, bc: 3, syms: ["1", "2", "3", "4", "5", "6"], blanks: [14, 18, 22],
@@ -302,8 +306,11 @@ function openGame() {
   sel = -1; hintCell = -1; busy = false;
   $("lvName").textContent = "Seviye " + (G.k + 1);
   const board = $("board");
+  const pics = !/^\d$/.test(st.syms[0]);   // meyve/hayvan: daha büyük çiz
+  board.classList.toggle("pics", pics);
+  $("pad").classList.toggle("pics", pics);
   board.style.setProperty("--n", st.n);
-  board.style.gridTemplateColumns = `repeat(${st.n}, 1fr)`;
+  board.style.gridTemplateColumns = board.style.gridTemplateRows = `repeat(${st.n}, minmax(0, 1fr))`;
   board.innerHTML = "";
   for (let i = 0; i < g.N; i++) {
     const c = document.createElement("div");
@@ -311,7 +318,7 @@ function openGame() {
     board.appendChild(c);
   }
   const pad = $("pad"); pad.innerHTML = "";
-  pad.style.gridTemplateColumns = `repeat(${st.n <= 6 ? st.n : 5}, 1fr)`;
+  pad.style.gridTemplateColumns = `repeat(${st.n <= 6 ? st.n : 5}, minmax(0, 1fr))`;
   st.syms.forEach((s, k) => {
     const b = document.createElement("button"); b.className = "key"; b.textContent = s;
     b.onclick = () => tapKey(k + 1); pad.appendChild(b);

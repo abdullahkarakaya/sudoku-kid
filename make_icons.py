@@ -18,7 +18,7 @@ def icon(size, maskable):
     d.rounded_rectangle([m, m, size - m, size - m], radius=int(s * 0.18), fill=CELL, outline=LINE, width=max(2, size // 40))
     d.line([(size / 2, m), (size / 2, size - m)], fill=LINE, width=max(2, size // 40))
     d.line([(m, size / 2), (size - m, size / 2)], fill=LINE, width=max(2, size // 40))
-    for (r, c), t in {(0, 0): "🍎", (1, 1): "🍌", (0, 1): "🍇", (1, 0): "🍓"}.items():
+    for (r, c), t in {(0, 0): "🍎", (1, 1): "🍌", (0, 1): "🍇", (1, 0): "🥝"}.items():
         g = Image.new("RGBA", (140, 140), (0, 0, 0, 0))
         ImageDraw.Draw(g).text((70, 70), t, font=EMOJI, embedded_color=True, anchor="mm")
         k = int(s * 0.7)
