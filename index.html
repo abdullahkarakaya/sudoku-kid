@@ -83,6 +83,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pad { display: grid; gap: 8px; margin-top: 12px; }
 .key { min-width: 0; line-height: 1.15; border: 0; background: var(--btn); border-radius: 16px; padding: 6px 0; font-size: 30px; font-weight: 800; color: var(--accent); box-shadow: 0 4px 0 #0002; }
 .pad.pics .key { font-size: min(11vw, 46px); }
+.key { touch-action: none; }
+.ghost { position: fixed; z-index: 30; pointer-events: none; font-size: 64px; line-height: 1;
+  transform: translate(-50%, -85%) scale(1.1); filter: drop-shadow(0 6px 8px #0004); }
 .key:active { transform: translateY(3px); box-shadow: 0 1px 0 #0002; }
 .key.used { opacity: .25; }
 
@@ -168,27 +171,28 @@ const pickSyms = st => st.groups
   : st.syms;
 const DIGITS9 = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const STAGES = [
-  { title: "1. Meyve satırları", n: 4, br: 2, bc: 2, syms: FRUITS, groups: FRUIT_GROUPS, kind: "4 meyve", blanks: [1, 2, 3, 4, 5],
+  { title: "1. Meyve satırları", n: 4, br: 2, bc: 2, syms: FRUITS, groups: FRUIT_GROUPS, kind: "4 meyve", blanks: [1, 2, 2, 3, 3, 4, 4, 5],
     lesson: "Kural 1: Satır",
     text: ["Soldan sağa giden her <b>satırda</b> her meyve <b>bir kere</b> olur.",
-      "Bir satırda hangi meyve eksikse boş kareye o gelir!"] },
-  { title: "2. Sütun ve kutu", n: 4, br: 2, bc: 2, syms: FRUITS, groups: FRUIT_GROUPS, kind: "4 meyve", blanks: [6, 7, 8, 9, 10],
+      "Bir satırda hangi meyve eksikse boş kareye o gelir!",
+      "Meyveyi aşağıdan parmağınla <b>sürükleyip</b> boş kareye bırakabilirsin."] },
+  { title: "2. Sütun ve kutu", n: 4, br: 2, bc: 2, syms: FRUITS, groups: FRUIT_GROUPS, kind: "4 meyve", blanks: [6, 6, 7, 7, 8, 8, 9, 10],
     lesson: "Kural 2 ve 3: Sütun ve kutu",
     text: ["Yukarıdan aşağı giden her <b>sütunda</b> da her meyve bir kere olur.",
       "Kalın çizgiyle ayrılmış her küçük <b>kutuda</b> da her meyve bir kere olur.",
       "Taktik: Boş kareye dokun. Renklenen yerlere bak. Orada <b>olmayan</b> meyve cevaptır!"] },
-  { title: "3. Hayvan çiftliği", n: 6, br: 2, bc: 3, syms: ANIMALS, groups: ANIMAL_GROUPS, kind: "6 hayvan", blanks: [8, 11, 14, 17, 20, 22, 24],
+  { title: "3. Hayvan çiftliği", n: 6, br: 2, bc: 3, syms: ANIMALS, groups: ANIMAL_GROUPS, kind: "6 hayvan", blanks: [8, 10, 11, 12, 14, 15, 16, 18, 20, 21, 22, 24],
     lesson: "Tahta büyüdü!",
     text: ["Kutular şimdi 2 satır, 3 sütun.",
       "Kurallar aynı: her satırda, her sütunda ve her kutuda her hayvan bir kere.",
       "Taktik: Önce neredeyse dolu satırlardan başla."] },
   { title: "4. Hayvanat bahçesi", n: 9, br: 3, bc: 3, syms: ["🦒", "🦏", "🐕", "🐈‍⬛", "🦜", "🐢", "🦋", "🦄", "🐅"], groups: ANIMAL_GROUPS, kind: "9 hayvan",
-    blanks: [20, 25, 30, 35, 40],
+    blanks: [18, 20, 23, 25, 28, 30, 33, 35, 38, 40],
     lesson: "Kocaman tahta!",
     text: ["Artık 9×9 tahta var, tıpkı büyüklerin sudokusu gibi.", "Kutular 3 satır, 3 sütun.",
       "Kurallar yine aynı: her satırda, her sütunda ve her kutuda her hayvan bir kere.",
       "Taktik: Bir hayvan seç, tahtada nerelerde olduğuna bak. Hangi kutuda eksik, oraya nereye sığar?"] },
-  { title: "5. Rakamlar", n: 9, br: 3, bc: 3, syms: DIGITS9, blanks: [30, 35, 40, 44, 48],
+  { title: "5. Rakamlar", n: 9, br: 3, bc: 3, syms: DIGITS9, blanks: [30, 33, 35, 38, 40, 42, 44, 46, 48, 50],
     lesson: "Gerçek Sudoku!",
     text: ["Hayvanlar yerine 1'den 9'a rakamlar geldi. Büyükler de böyle oynar.", "Kurallar hiç değişmedi!",
       "Rakamlar sadece birer şekil, toplama çıkarma yok. 🙂"] },
@@ -272,6 +276,20 @@ if (!P.v) {
   P = { v: 2, stars, seen: { 0: P.seen[0], 1: P.seen[1], 2: P.seen[2], 4: P.seen[4] } };
   try { localStorage.removeItem("sudokukid:oyun"); } catch {}
 }
+if (P.v === 2) {
+  // 27 seviyelik harita -> 48 seviyelik harita: yıldız, aynı aşamada aynı boş kare sayısındaki ilk seviyeye geçer
+  const OLD = [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10], [8, 11, 14, 17, 20, 22, 24], [20, 25, 30, 35, 40], [30, 35, 40, 44, 48]];
+  const old = OLD.flatMap((bl, st) => bl.map(b => ({ st, b })));
+  const stars = {};
+  for (const [k, n] of Object.entries(P.stars)) {
+    const o = old[+k]; if (!o) continue;
+    let j = LEVELS.findIndex(L => L.stage === o.st && L.blanks >= o.b);
+    if (j < 0) j = LEVELS.findLastIndex(L => L.stage === o.st);
+    stars[j] = Math.max(stars[j] || 0, n);
+  }
+  P = { v: 3, stars, seen: P.seen };
+  try { localStorage.removeItem("sudokukid:oyun"); } catch {}
+}
 let G = load("sudokukid:oyun", null);   // süren oyun
 const saveAll = () => { save("sudokukid:ilerleme", P); save("sudokukid:oyun", G); };
 
@@ -279,7 +297,7 @@ const saveAll = () => { save("sudokukid:ilerleme", P); save("sudokukid:oyun", G)
 const SY = () => (G && G.syms) || STAGES[LEVELS[G.k].stage].syms;   // bu oyunun karakterleri
 const $ = id => document.getElementById(id);
 function show(id) { for (const s of ["home", "game"]) $(s).classList.toggle("hidden", s !== id); scrollTo(0, 0); }
-const unlocked = k => k === 0 || P.stars[k - 1] > 0;
+const unlocked = k => k === 0 || P.stars[k - 1] > 0 || P.stars[k] > 0;   // yıldızı olan seviye hep açık
 const starStr = n => "⭐".repeat(n) + "☆".repeat(3 - n);
 
 function renderHome() {
@@ -360,9 +378,10 @@ function openGame() {
   pad.style.gridTemplateColumns = `repeat(${st.n <= 6 ? st.n : 5}, minmax(0, 1fr))`;
   SY().forEach((s, k) => {
     const b = document.createElement("button"); b.className = "key"; b.textContent = s;
-    b.onclick = () => tapKey(k + 1); pad.appendChild(b);
+    attachDrag(b, k + 1); pad.appendChild(b);
   });
-  say(G.k === 0 ? "Merhaba! Boş bir kareye dokun, sonra aşağıdan doğru meyveyi seç." : "Boş bir kareye dokun, sonra aşağıdan seç!");
+  say(G.k === 0 ? "Merhaba! Aşağıdaki meyveyi parmağınla sürükleyip boş kareye bırak. İstersen önce kareye dokunup sonra meyveyi seçebilirsin."
+    : "Aşağıdan sürükleyip boş kareye bırak, ya da kareye dokunup seç!");
   show("game"); render();
 }
 
@@ -399,6 +418,49 @@ function tapCell(i) {
   else if (i === hintCell) say("İşte bu kare! Satırına, sütununa ve kutusuna bak. Hangisi eksik?");
   else say("Şimdi aşağıdan seç. Renkli yerlerde olanlar buraya <b>gelemez</b>.");
   render();
+}
+
+// Aşağıdaki düğmeden tahtaya sürükle-bırak. Parmak az hareket ederse normal dokunma sayılır.
+let drag = null;
+function cellAt(x, y) {
+  const el = document.elementFromPoint(x, y);
+  const cells = [...$("board").children], i = el ? cells.indexOf(el.closest(".cell")) : -1;
+  return i;
+}
+function attachDrag(btn, d) {
+  btn.addEventListener("pointerdown", e => {
+    if (busy || G.done) return;
+    e.preventDefault();
+    try { btn.setPointerCapture(e.pointerId); } catch {}
+    drag = { d, x: e.clientX, y: e.clientY, moved: false, ghost: null, over: -1, prevSel: sel };
+  });
+  btn.addEventListener("pointermove", e => {
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      const gh = document.createElement("div"); gh.className = "ghost"; gh.textContent = SY()[d - 1];
+      document.body.appendChild(gh); drag.ghost = gh;
+    }
+    drag.ghost.style.left = e.clientX + "px"; drag.ghost.style.top = e.clientY + "px";
+    const i = cellAt(e.clientX, e.clientY);
+    if (i !== drag.over) {
+      drag.over = i;
+      sel = i >= 0 && !G.values[i] ? i : -1;   // üzerine gelinen boş karenin satırı, sütunu, kutusu renklensin
+      render();
+    }
+  });
+  const end = e => {
+    if (!drag) return;
+    const dr = drag; drag = null;
+    if (dr.ghost) dr.ghost.remove();
+    if (!dr.moved) { tapKey(dr.d); return; }                 // sadece dokunma
+    const i = cellAt(e.clientX, e.clientY);
+    if (i >= 0 && !G.values[i]) { sel = i; tapKey(dr.d); }   // boş kareye bırakıldı
+    else { sel = -1; render(); if (i >= 0) say("O kare zaten dolu. Boş bir kareye bırak!"); }
+  };
+  btn.addEventListener("pointerup", end);
+  btn.addEventListener("pointercancel", e => { if (drag && drag.ghost) drag.ghost.remove(); drag = null; sel = -1; render(); });
 }
 
 function tapKey(d) {
