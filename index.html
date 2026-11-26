@@ -123,6 +123,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   <div class="pad" id="pad"></div>
   <div class="row" style="display:flex;justify-content:center;margin-top:12px">
     <button class="round" id="hintBtn">💡 Yardım et</button>
+    <button class="btn hidden" id="nextBtn">Sıradaki oyun ▶</button>
   </div>
 </div>
 
@@ -135,7 +136,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   </div>
 </div>
 
-<div class="modal" id="winModal">
+<div class="modal" id="winModal" data-stay>
   <div class="card">
     <h2 id="winTitle">Harika!</h2>
     <div class="big" id="winStars"></div>
@@ -155,38 +156,42 @@ button { font: inherit; color: inherit; cursor: pointer; }
 const FRUIT_GROUPS = [["🍎", "🍓", "🍒"], ["🍌", "🍋"], ["🍇"], ["🥝", "🍉"]];   // kırmızı, sarı, mor, yeşil
 const FRUITS = FRUIT_GROUPS.map(g => g[0]);
 // Boydan hayvanlar, farklı renkler: sarı zürafa, gri gergedan, kahverengi köpek, siyah kedi, renkli papağan, yeşil kaplumbağa
-const ANIMAL_GROUPS = [["🦒", "🐥"], ["🦏"], ["🐕", "🦅"], ["🐈‍⬛"], ["🦜"], ["🐢", "🐸"], ["🦋"], ["🦄"]];
-// sarı, gri, kahverengi, siyah, kırmızı, yeşil, mavi, beyaz-pembe
+const ANIMAL_GROUPS = [["🦒", "🐥"], ["🦏", "🐘"], ["🐕", "🦅"], ["🐈‍⬛"], ["🦜"], ["🐢", "🐸"], ["🦋", "🐋"], ["🦄"], ["🐅"], ["🦩", "🐖"]];
+// sarı, gri, kahverengi, siyah, kırmızı, yeşil, mavi, beyaz, turuncu, pembe (9×9 için 9 ayrı renk gerekir)
 const ANIMALS = ["🦒", "🦏", "🐕", "🐈‍⬛", "🦜", "🐢"];
 const NAMES = { "🍎": "elma", "🍓": "çilek", "🍒": "kiraz", "🍌": "muz", "🍋": "limon", "🍇": "üzüm", "🥝": "kivi", "🍉": "karpuz",
   "🦒": "zürafa", "🐥": "civciv", "🦏": "gergedan", "🐕": "köpek", "🦅": "kartal", "🐈‍⬛": "kedi", "🦜": "papağan",
-  "🐢": "kaplumbağa", "🐸": "kurbağa", "🦋": "kelebek", "🦄": "unicorn" };
+  "🐢": "kaplumbağa", "🐸": "kurbağa", "🦋": "kelebek", "🦄": "unicorn",
+  "🐘": "fil", "🐋": "balina", "🐅": "kaplan", "🦩": "flamingo", "🐖": "domuz" };
 const pickSyms = st => st.groups
   ? shuffle(st.groups.slice()).slice(0, st.n).map(g => g[(Math.random() * g.length) | 0])
   : st.syms;
+const DIGITS9 = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const STAGES = [
-  { title: "1. Meyve satırları", n: 4, br: 2, bc: 2, syms: FRUITS, groups: FRUIT_GROUPS, kind: "4 meyve", blanks: [1, 2, 3, 4],
+  { title: "1. Meyve satırları", n: 4, br: 2, bc: 2, syms: FRUITS, groups: FRUIT_GROUPS, kind: "4 meyve", blanks: [1, 2, 3, 4, 5],
     lesson: "Kural 1: Satır",
     text: ["Soldan sağa giden her <b>satırda</b> her meyve <b>bir kere</b> olur.",
       "Bir satırda hangi meyve eksikse boş kareye o gelir!"] },
-  { title: "2. Sütun ve kutu", n: 4, br: 2, bc: 2, syms: FRUITS, groups: FRUIT_GROUPS, kind: "4 meyve", blanks: [5, 6, 7, 8],
+  { title: "2. Sütun ve kutu", n: 4, br: 2, bc: 2, syms: FRUITS, groups: FRUIT_GROUPS, kind: "4 meyve", blanks: [6, 7, 8, 9, 10],
     lesson: "Kural 2 ve 3: Sütun ve kutu",
     text: ["Yukarıdan aşağı giden her <b>sütunda</b> da her meyve bir kere olur.",
       "Kalın çizgiyle ayrılmış her küçük <b>kutuda</b> da her meyve bir kere olur.",
       "Taktik: Boş kareye dokun. Renklenen yerlere bak. Orada <b>olmayan</b> meyve cevaptır!"] },
-  { title: "3. Hayvan çiftliği", n: 6, br: 2, bc: 3, syms: ANIMALS, groups: ANIMAL_GROUPS, kind: "6 hayvan", blanks: [8, 12, 16, 20],
+  { title: "3. Hayvan çiftliği", n: 6, br: 2, bc: 3, syms: ANIMALS, groups: ANIMAL_GROUPS, kind: "6 hayvan", blanks: [8, 11, 14, 17, 20, 22, 24],
     lesson: "Tahta büyüdü!",
     text: ["Kutular şimdi 2 satır, 3 sütun.",
       "Kurallar aynı: her satırda, her sütunda ve her kutuda her hayvan bir kere.",
       "Taktik: Önce neredeyse dolu satırlardan başla."] },
-  { title: "4. Rakamlar", n: 6, br: 2, bc: 3, syms: ["1", "2", "3", "4", "5", "6"], blanks: [14, 18, 22],
-    lesson: "Hayvanlar yerine rakamlar",
-    text: ["Şimdi hayvanlar yerine 1'den 6'ya rakamlar var.", "Kurallar hiç değişmedi!",
-      "Rakamlar sadece birer şekil, toplama çıkarma yok. 🙂"] },
-  { title: "5. Gerçek Sudoku", n: 9, br: 3, bc: 3, syms: ["1", "2", "3", "4", "5", "6", "7", "8", "9"], blanks: [25, 32, 38, 45],
+  { title: "4. Hayvanat bahçesi", n: 9, br: 3, bc: 3, syms: ["🦒", "🦏", "🐕", "🐈‍⬛", "🦜", "🐢", "🦋", "🦄", "🐅"], groups: ANIMAL_GROUPS, kind: "9 hayvan",
+    blanks: [20, 25, 30, 35, 40],
+    lesson: "Kocaman tahta!",
+    text: ["Artık 9×9 tahta var, tıpkı büyüklerin sudokusu gibi.", "Kutular 3 satır, 3 sütun.",
+      "Kurallar yine aynı: her satırda, her sütunda ve her kutuda her hayvan bir kere.",
+      "Taktik: Bir hayvan seç, tahtada nerelerde olduğuna bak. Hangi kutuda eksik, oraya nereye sığar?"] },
+  { title: "5. Rakamlar", n: 9, br: 3, bc: 3, syms: DIGITS9, blanks: [30, 35, 40, 44, 48],
     lesson: "Gerçek Sudoku!",
-    text: ["Büyükler gibi oynuyoruz: 9×9 tahta, 1'den 9'a rakamlar.", "Kutular 3×3. Kurallar yine aynı.",
-      "Taktik: Bir rakam seç, tahtada nerede olduğuna bak. Hangi kutuda eksik, oraya nereye sığar?"] },
+    text: ["Hayvanlar yerine 1'den 9'a rakamlar geldi. Büyükler de böyle oynar.", "Kurallar hiç değişmedi!",
+      "Rakamlar sadece birer şekil, toplama çıkarma yok. 🙂"] },
 ];
 const LEVELS = [];
 STAGES.forEach((st, s) => st.blanks.forEach((b, k) => LEVELS.push({ stage: s, idx: k, blanks: b })));
@@ -259,6 +264,14 @@ function makePuzzle(lv) {
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 let P = load("sudokukid:ilerleme", { stars: {}, seen: {} });
+if (!P.v) {
+  // Eski harita (19 seviye) -> yeni harita (27 seviye)
+  const map = k => k <= 3 ? k : k <= 7 ? k + 1 : k <= 14 ? k + 2 : k + 7;
+  const stars = {};
+  for (const [k, n] of Object.entries(P.stars)) stars[map(+k)] = n;
+  P = { v: 2, stars, seen: { 0: P.seen[0], 1: P.seen[1], 2: P.seen[2], 4: P.seen[4] } };
+  try { localStorage.removeItem("sudokukid:oyun"); } catch {}
+}
 let G = load("sudokukid:oyun", null);   // süren oyun
 const saveAll = () => { save("sudokukid:ilerleme", P); save("sudokukid:oyun", G); };
 
@@ -325,6 +338,8 @@ function startLevel(k) {
 }
 
 function openGame() {
+  $("hintBtn").classList.remove("hidden");
+  $("nextBtn").classList.add("hidden");
   glow = new Map();
   const L = LEVELS[G.k], st = STAGES[L.stage], g = geo(st.n, st.br, st.bc);
   sel = -1; hintCell = -1; busy = false;
@@ -451,6 +466,10 @@ function win() {
   $("winText").textContent = last ? "Bütün seviyeleri bitirdin! Artık gerçek bir sudokucusun! 🎓"
     : stars < 3 ? "Hiç hata yapmadan bitirirsen 3 yıldız alırsın." : "Hiç hata yapmadın!";
   $("winNext").classList.toggle("hidden", last);
+  // pencere bir şekilde kapanırsa diye tahtanın altında da dursun
+  $("hintBtn").classList.add("hidden");
+  $("nextBtn").classList.remove("hidden");
+  $("nextBtn").textContent = last ? "🏠 Haritaya dön" : "Sıradaki oyun ▶";
   setTimeout(() => { $("winModal").classList.add("open"); confetti(); }, 400);
 }
 function confetti() {
@@ -468,13 +487,15 @@ function confetti() {
 
 // ---------- Düğmeler ----------
 document.querySelectorAll(".modal").forEach(m => m.addEventListener("click", e => {
-  if (e.target === m || e.target.hasAttribute("data-close")) m.classList.remove("open");
+  // Bitiş penceresi boşluğa basınca kapanmaz (çocuk yanlışlıkla kapatıp kalmasın)
+  if ((e.target === m && !m.hasAttribute("data-stay")) || e.target.hasAttribute("data-close")) m.classList.remove("open");
 }));
 $("homeBtn").onclick = renderHome;
 $("ruleBtn").onclick = () => openLesson(LEVELS[G.k].stage, SY());
 $("hintBtn").onclick = hint;
 $("winHome").onclick = () => { $("winModal").classList.remove("open"); G = null; saveAll(); renderHome(); };
 $("winNext").onclick = () => { $("winModal").classList.remove("open"); startLevel(G.k + 1); };
+$("nextBtn").onclick = () => { $("winModal").classList.remove("open"); if (G.k + 1 < LEVELS.length) startLevel(G.k + 1); else { G = null; saveAll(); renderHome(); } };
 
 // ---------- Kurulum ----------
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
