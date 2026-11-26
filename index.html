@@ -71,6 +71,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cell.wrong { background: var(--err-bg); color: var(--err); animation: shake .4s; }
 .cell.clash { background: var(--err-bg); }
 .cell.pop { animation: pop .35s; }
+.cell.glow { animation: glow 1s ease-out both; }
+.cell.glow.pop { animation: pop .35s, glow 1s ease-out both; }
+@keyframes glow {
+  0% { background: var(--panel); }
+  35% { background: #fff1a8; box-shadow: inset 0 0 0 3px #ffd23f, 0 0 14px #ffd23f; }
+  100% { background: var(--panel); box-shadow: none; }
+}
 @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
 @keyframes pop { 0% { transform: scale(.4) } 70% { transform: scale(1.15) } 100% { transform: scale(1) } }
 .pad { display: grid; gap: 8px; margin-top: 12px; }
@@ -143,23 +150,33 @@ button { font: inherit; color: inherit; cursor: pointer; }
 <script>
 "use strict";
 // ---------- Müfredat ----------
-// Renkleri birbirine benzemesin: kırmızı, sarı, mor, yeşil
-const FRUITS = ["🍎", "🍌", "🍇", "🥝"];
+// Her oyunda karakterler değişir. Aynı gruptakiler aynı renkte olduğu için bir oyunda
+// her gruptan en fazla bir karakter seçilir; böylece tahtadaki renkler hep birbirinden ayrı olur.
+const FRUIT_GROUPS = [["🍎", "🍓", "🍒"], ["🍌", "🍋"], ["🍇"], ["🥝", "🍉"]];   // kırmızı, sarı, mor, yeşil
+const FRUITS = FRUIT_GROUPS.map(g => g[0]);
 // Boydan hayvanlar, farklı renkler: sarı zürafa, gri gergedan, kahverengi köpek, siyah kedi, renkli papağan, yeşil kaplumbağa
+const ANIMAL_GROUPS = [["🦒", "🐥"], ["🦏"], ["🐕", "🦅"], ["🐈‍⬛"], ["🦜"], ["🐢", "🐸"], ["🦋"], ["🦄"]];
+// sarı, gri, kahverengi, siyah, kırmızı, yeşil, mavi, beyaz-pembe
 const ANIMALS = ["🦒", "🦏", "🐕", "🐈‍⬛", "🦜", "🐢"];
+const NAMES = { "🍎": "elma", "🍓": "çilek", "🍒": "kiraz", "🍌": "muz", "🍋": "limon", "🍇": "üzüm", "🥝": "kivi", "🍉": "karpuz",
+  "🦒": "zürafa", "🐥": "civciv", "🦏": "gergedan", "🐕": "köpek", "🦅": "kartal", "🐈‍⬛": "kedi", "🦜": "papağan",
+  "🐢": "kaplumbağa", "🐸": "kurbağa", "🦋": "kelebek", "🦄": "unicorn" };
+const pickSyms = st => st.groups
+  ? shuffle(st.groups.slice()).slice(0, st.n).map(g => g[(Math.random() * g.length) | 0])
+  : st.syms;
 const STAGES = [
-  { title: "1. Meyve satırları", n: 4, br: 2, bc: 2, syms: FRUITS, blanks: [1, 2, 3, 4],
+  { title: "1. Meyve satırları", n: 4, br: 2, bc: 2, syms: FRUITS, groups: FRUIT_GROUPS, kind: "4 meyve", blanks: [1, 2, 3, 4],
     lesson: "Kural 1: Satır",
-    text: ["Tahtada 4 meyve var: 🍎 elma, 🍌 muz, 🍇 üzüm, 🥝 kivi", "Soldan sağa giden her <b>satırda</b> her meyve <b>bir kere</b> olur.",
+    text: ["Soldan sağa giden her <b>satırda</b> her meyve <b>bir kere</b> olur.",
       "Bir satırda hangi meyve eksikse boş kareye o gelir!"] },
-  { title: "2. Sütun ve kutu", n: 4, br: 2, bc: 2, syms: FRUITS, blanks: [5, 6, 7, 8],
+  { title: "2. Sütun ve kutu", n: 4, br: 2, bc: 2, syms: FRUITS, groups: FRUIT_GROUPS, kind: "4 meyve", blanks: [5, 6, 7, 8],
     lesson: "Kural 2 ve 3: Sütun ve kutu",
     text: ["Yukarıdan aşağı giden her <b>sütunda</b> da her meyve bir kere olur.",
       "Kalın çizgiyle ayrılmış her küçük <b>kutuda</b> da her meyve bir kere olur.",
       "Taktik: Boş kareye dokun. Renklenen yerlere bak. Orada <b>olmayan</b> meyve cevaptır!"] },
-  { title: "3. Hayvan çiftliği", n: 6, br: 2, bc: 3, syms: ANIMALS, blanks: [8, 12, 16, 20],
+  { title: "3. Hayvan çiftliği", n: 6, br: 2, bc: 3, syms: ANIMALS, groups: ANIMAL_GROUPS, kind: "6 hayvan", blanks: [8, 12, 16, 20],
     lesson: "Tahta büyüdü!",
-    text: ["Artık 6 hayvan var: 🦒 zürafa, 🦏 gergedan, 🐕 köpek, 🐈‍⬛ kedi, 🦜 papağan, 🐢 kaplumbağa", "Kutular şimdi 2 satır, 3 sütun.",
+    text: ["Kutular şimdi 2 satır, 3 sütun.",
       "Kurallar aynı: her satırda, her sütunda ve her kutuda her hayvan bir kere.",
       "Taktik: Önce neredeyse dolu satırlardan başla."] },
   { title: "4. Rakamlar", n: 6, br: 2, bc: 3, syms: ["1", "2", "3", "4", "5", "6"], blanks: [14, 18, 22],
@@ -246,6 +263,7 @@ let G = load("sudokukid:oyun", null);   // süren oyun
 const saveAll = () => { save("sudokukid:ilerleme", P); save("sudokukid:oyun", G); };
 
 // ---------- Ekranlar ----------
+const SY = () => (G && G.syms) || STAGES[LEVELS[G.k].stage].syms;   // bu oyunun karakterleri
 const $ = id => document.getElementById(id);
 function show(id) { for (const s of ["home", "game"]) $(s).classList.toggle("hidden", s !== id); scrollTo(0, 0); }
 const unlocked = k => k === 0 || P.stars[k - 1] > 0;
@@ -256,8 +274,8 @@ function renderHome() {
   STAGES.forEach((st, s) => {
     const div = document.createElement("div"); div.className = "stage";
     div.innerHTML = `<h2><span>${st.title}</span><button class="info">❓ Kural</button></h2>
-      <p class="sym">${st.syms.join(" ")}</p><div class="lvls"></div>`;
-    div.querySelector(".info").onclick = () => openLesson(s);
+      <p class="sym">${(st.groups ? st.groups.flat() : st.syms).join(" ")}</p><div class="lvls"></div>`;
+    div.querySelector(".info").onclick = () => openLesson(s, null);
     const lv = div.querySelector(".lvls");
     LEVELS.forEach((L, k) => {
       if (L.stage !== s) return;
@@ -280,33 +298,39 @@ function renderHome() {
   show("home");
 }
 
-function openLesson(s) {
-  const st = STAGES[s];
+// syms: oyundaki karakterler (haritadan açılınca null: bütün karakterler gösterilir)
+function openLesson(s, syms) {
+  const st = STAGES[s], list = a => a.map(e => `${e} ${NAMES[e]}`).join(", ");
+  const lines = st.text.slice();
+  if (st.groups) lines.unshift(syms ? `Bu oyunda ${st.kind} var: ${list(syms)}`
+    : `Her oyunda ${st.kind} var. Şunlardan seçilir: ${list(st.groups.flat())}`);
   $("lessonTitle").textContent = st.lesson;
-  $("lessonSym").textContent = st.syms.slice(0, 6).join("");
-  $("lessonText").innerHTML = st.text.map(t => `<li>${t}</li>`).join("");
+  $("lessonSym").textContent = (syms || st.syms).slice(0, 6).join("");
+  $("lessonText").innerHTML = lines.map(t => `<li>${t}</li>`).join("");
   $("lessonModal").classList.add("open");
 }
 
 // ---------- Oyun ----------
 let sel = -1, hintCell = -1, busy = false;
+let glow = new Map(), glowTimer = 0;   // tamamlanan satır/sütun/kutu: hücre -> gecikme (sn)
 const praise = ["Harika! 🎉", "Süpersin! ⭐", "Aferin! 👏", "Çok iyi! 💪", "Bravo! 🌟", "Doğru! 😊"];
 const say = (t, face = "🦉") => { $("say").innerHTML = t; $("face").textContent = face; };
 
 function startLevel(k) {
   const L = LEVELS[k];
   const { puzzle, solution } = makePuzzle(L);
-  G = { k, puzzle, solution, values: puzzle.slice(), mistakes: 0, hints: 0, done: false };
+  G = { k, puzzle, solution, values: puzzle.slice(), mistakes: 0, hints: 0, done: false, syms: pickSyms(STAGES[L.stage]) };
   saveAll(); openGame();
-  if (!P.seen[L.stage]) { P.seen[L.stage] = true; saveAll(); openLesson(L.stage); }
+  if (!P.seen[L.stage]) { P.seen[L.stage] = true; saveAll(); openLesson(L.stage, G.syms); }
 }
 
 function openGame() {
+  glow = new Map();
   const L = LEVELS[G.k], st = STAGES[L.stage], g = geo(st.n, st.br, st.bc);
   sel = -1; hintCell = -1; busy = false;
   $("lvName").textContent = "Seviye " + (G.k + 1);
   const board = $("board");
-  const pics = !/^\d$/.test(st.syms[0]);   // meyve/hayvan: daha büyük çiz
+  const pics = !/^\d$/.test(SY()[0]);   // meyve/hayvan: daha büyük çiz
   board.classList.toggle("pics", pics);
   $("pad").classList.toggle("pics", pics);
   board.style.setProperty("--n", st.n);
@@ -319,7 +343,7 @@ function openGame() {
   }
   const pad = $("pad"); pad.innerHTML = "";
   pad.style.gridTemplateColumns = `repeat(${st.n <= 6 ? st.n : 5}, minmax(0, 1fr))`;
-  st.syms.forEach((s, k) => {
+  SY().forEach((s, k) => {
     const b = document.createElement("button"); b.className = "key"; b.textContent = s;
     b.onclick = () => tapKey(k + 1); pad.appendChild(b);
   });
@@ -345,8 +369,9 @@ function render(extra = {}) {
     if (extra.wrong === i) cls += " wrong";
     if (extra.clash === i) cls += " clash";
     if (extra.pop === i) cls += " pop";
+    if (glow.has(i)) { cls += " glow"; c.style.animationDelay = glow.get(i) + "s"; } else c.style.animationDelay = "";
     c.className = cls;
-    c.textContent = extra.wrong === i ? st.syms[extra.d - 1] : v ? st.syms[v - 1] : "";
+    c.textContent = extra.wrong === i ? SY()[extra.d - 1] : v ? SY()[v - 1] : "";
   }
   const keys = $("pad").children;
   for (let d = 1; d <= st.n; d++) keys[d - 1].classList.toggle("used", G.values.filter(x => x === d).length >= st.n);
@@ -364,12 +389,24 @@ function tapCell(i) {
 function tapKey(d) {
   if (busy || G.done) return;
   const L = LEVELS[G.k], st = STAGES[L.stage], g = geo(st.n, st.br, st.bc);
-  if (sel < 0 || G.values[sel]) { say(`Önce boş bir kareye dokun! Tahtadaki ${st.syms[d - 1]} işaretlerini gösterdim.`); sel = -1; render({ same: d }); return; }
+  if (sel < 0 || G.values[sel]) { say(`Önce boş bir kareye dokun! Tahtadaki ${SY()[d - 1]} işaretlerini gösterdim.`); sel = -1; render({ same: d }); return; }
   const i = sel;
   if (d === G.solution[i]) {
     G.values[i] = d; if (hintCell === i) hintCell = -1;
     sel = -1;
-    say(praise[(Math.random() * praise.length) | 0], "🦉");
+    // Bu hamleyle tamamlanan satır, sütun ve kutular parlasın (yerleştirilen kareden dalga gibi yayılır)
+    const full = g.units.filter(u => u.cells.includes(i) && u.cells.every(c => G.values[c]));
+    if (full.length) {
+      glow = new Map();
+      for (const u of full) for (const c of u.cells) {
+        const dist = Math.abs(g.R(c) - g.R(i)) + Math.abs(g.C(c) - g.C(i));
+        glow.set(c, Math.min(glow.has(c) ? glow.get(c) : 9, dist * 0.07));
+      }
+      clearTimeout(glowTimer);
+      glowTimer = setTimeout(() => { glow = new Map(); if (G) render(); }, 1600);
+      const types = [...new Set(full.map(u => u.type))];
+      say(`Bir ${types.join(" ve bir ")} tamamladın! ✨`, "🦉");
+    } else say(praise[(Math.random() * praise.length) | 0], "🦉");
     render({ pop: i }); saveAll();
     if (G.values.every((v, k) => v === G.solution[k])) win();
     return;
@@ -379,7 +416,7 @@ function tapKey(d) {
   const clash = g.peers[i].find(p => G.values[p] === d);
   if (clash !== undefined) {
     const where = g.R(clash) === g.R(i) ? "satırda" : g.C(clash) === g.C(i) ? "sütunda" : "kutuda";
-    say(`Olmaz! Bu ${where} zaten bir ${st.syms[d - 1]} var. Bir ${where} her şey bir kere olur.`, "🙈");
+    say(`Olmaz! Bu ${where} zaten bir ${SY()[d - 1]} var. Bir ${where} her şey bir kere olur.`, "🙈");
   } else say("Hmm, kurallara uyuyor ama buraya başka bir şey gelmeli. Başka bir yere bak!", "🤔");
   navigator.vibrate?.(80);
   busy = true;
@@ -393,14 +430,14 @@ function hint() {
   // İkinci basış: işaretli kareyi doldur
   if (hintCell >= 0 && !G.values[hintCell]) {
     sel = hintCell; G.hints++;
-    say(`Cevap ${st.syms[G.solution[hintCell] - 1]}! Bir sonrakini sen bul.`, "🦉");
+    say(`Cevap ${SY()[G.solution[hintCell] - 1]}! Bir sonrakini sen bul.`, "🦉");
     tapKey(G.solution[hintCell]); return;
   }
   const step = nextStep(g, G.values) || (() => { const i = G.values.findIndex(v => !v); return { i, d: G.solution[i], why: "cell" }; })();
   hintCell = step.i; sel = step.i;
   say(step.why === "cell"
     ? "Sarı kareye bak! Satırında, sütununda ve kutusunda olmayan <b>tek bir</b> şey kaldı. Bulabilir misin? (Bir daha basarsan söylerim.)"
-    : `Bu ${step.why}da bir ${st.syms[step.d - 1]} eksik ve sadece sarı kareye sığıyor! (Bir daha basarsan yerleştiririm.)`, "💡");
+    : `Bu ${step.why}da bir ${SY()[step.d - 1]} eksik ve sadece sarı kareye sığıyor! (Bir daha basarsan yerleştiririm.)`, "💡");
   render();
 }
 
@@ -418,7 +455,7 @@ function win() {
 }
 function confetti() {
   const st = STAGES[LEVELS[G.k].stage];
-  const items = ["🎉", "⭐", "🎈", ...st.syms.slice(0, 4)];
+  const items = ["🎉", "⭐", "🎈", ...SY().slice(0, 4)];
   for (let k = 0; k < 28; k++) {
     const e = document.createElement("div"); e.className = "confetti";
     e.textContent = items[k % items.length];
@@ -434,7 +471,7 @@ document.querySelectorAll(".modal").forEach(m => m.addEventListener("click", e =
   if (e.target === m || e.target.hasAttribute("data-close")) m.classList.remove("open");
 }));
 $("homeBtn").onclick = renderHome;
-$("ruleBtn").onclick = () => openLesson(LEVELS[G.k].stage);
+$("ruleBtn").onclick = () => openLesson(LEVELS[G.k].stage, SY());
 $("hintBtn").onclick = hint;
 $("winHome").onclick = () => { $("winModal").classList.remove("open"); G = null; saveAll(); renderHome(); };
 $("winNext").onclick = () => { $("winModal").classList.remove("open"); startLevel(G.k + 1); };
